@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f1120" />
+<title>Task Time Tracker</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Task Tracker" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='white' stroke-width='8'/%3E%3Cpath d='M50 36v14l9 6' stroke='white' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;600;700&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet" />
+<style>
+/* ===== Task Time Tracker — prefix: ttt- (dark theme only) ===== */
+:root {
+  color-scheme: dark;
+  --ttt-bg: #0f1120;
+  --ttt-surface: #1a1d33;
+  --ttt-text: #eceefe;
+  --ttt-muted: #9aa0c3;
+  --ttt-primary: #818cf8;
+  --ttt-primary-soft: #262a4a;
+  --ttt-danger: #fb7185;
+  --ttt-success: #34d399;
+  --ttt-border: #2a2e4d;
+  --ttt-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --ttt-radius: 16px;
+  --ttt-font: "Noto Serif Bengali", "Times New Roman", Times, serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--ttt-bg); color: var(--ttt-text);
+  font-family: var(--ttt-font); font-size: 16px;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+body { min-height: 100vh; min-height: 100dvh; }
+button, input { font-family: inherit; }
+[hidden] { display: none !important; }
+.ttt-app { max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; position: relative; }
+.ttt-view { display: none; padding: 16px 18px 120px; }
+.ttt-view.ttt-active { display: block; }
+
+.ttt-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0 18px; }
+.ttt-title { margin: 0; font-size: 1.6rem; font-weight: 700; }
+.ttt-detail-name { margin: 0; font-size: 1.25rem; font-weight: 700; flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ttt-header-spacer { width: 42px; flex-shrink: 0; }
+.ttt-icon-btn {
+  width: 42px; height: 42px; border-radius: 50%;
+  border: 1px solid var(--ttt-border); background: var(--ttt-surface); color: var(--ttt-text);
+  font-size: 1.1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ttt-mini-icon {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid var(--ttt-border); background: var(--ttt-surface); color: var(--ttt-danger);
+  font-size: 0.75rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+.ttt-task-list { display: grid; gap: 14px; }
+.ttt-card {
+  background: var(--ttt-surface); border: 1px solid var(--ttt-border); border-radius: var(--ttt-radius);
+  box-shadow: var(--ttt-shadow); padding: 18px 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  transition: transform 0.15s ease; text-align: left; width: 100%;
+  color: var(--ttt-text); font-size: 1.1rem; font-weight: 600; font-family: inherit;
+}
+.ttt-card:active { transform: scale(0.985); }
+.ttt-card-main { display: flex; align-items: center; min-width: 0; flex: 1; }
+.ttt-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ttt-card-chevron { color: var(--ttt-muted); font-size: 1.2rem; }
+.ttt-card-running::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--ttt-success); margin-right: 10px; flex-shrink: 0;
+}
+.ttt-empty { text-align: center; color: var(--ttt-muted); padding: 60px 10px; line-height: 1.8; }
+
+.ttt-add-btn {
+  position: fixed; right: 20px; bottom: 84px;
+  width: 60px; height: 60px; border-radius: 50%; border: none;
+  background: var(--ttt-primary); color: #fff; font-size: 2rem; line-height: 1;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.35); cursor: pointer; z-index: 20;
+}
+
+.ttt-premium-btn {
+  background: #000; color: #f5e6b3; border: 1px solid #c9a24a; border-radius: 999px;
+  font-size: 0.7rem; padding: 5px 10px; cursor: pointer; white-space: nowrap; letter-spacing: 0.2px;
+}
+
+.ttt-detail-card {
+  background: var(--ttt-surface); border: 1px solid var(--ttt-border); border-radius: var(--ttt-radius);
+  box-shadow: var(--ttt-shadow); padding: 26px 22px 22px; text-align: center;
+}
+.ttt-bar { background: var(--ttt-primary-soft); border-radius: 14px; padding: 18px 12px; margin-bottom: 22px; }
+.ttt-weekday { font-size: 2rem; font-weight: 700; color: var(--ttt-primary); line-height: 1.2; }
+.ttt-date { font-size: 1rem; color: var(--ttt-muted); margin-top: 6px; }
+
+.ttt-times { display: grid; gap: 10px; margin-bottom: 22px; }
+.ttt-time-line {
+  font-size: 1.1rem; font-weight: 400; font-variant-numeric: tabular-nums;
+  display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+}
+.ttt-time-label, .ttt-time-value { font-size: 1.1rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.ttt-premium-card {
+  background: linear-gradient(135deg, #000 0%, #17150f 100%);
+  border: 1px solid #c9a24a; border-radius: var(--ttt-radius);
+  padding: 18px 14px; margin: 10px 0 26px;
+  box-shadow: 0 0 0 1px rgba(201, 162, 74, 0.2), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.ttt-header-signed { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; }
+.ttt-signature {
+  justify-self: end; white-space: nowrap; padding: 7px 10px;
+  background: linear-gradient(135deg, #000 0%, #17150f 100%);
+  border: 1px solid #c9a24a; border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(201, 162, 74, 0.2), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.ttt-signature-text {
+  font-family: "Playfair Display", "Times New Roman", Times, serif; font-style: italic; font-weight: 700;
+  font-size: 0.8rem; letter-spacing: 0.5px; color: rgba(245, 230, 179, 0.38);
+}
+.ttt-elapsed {
+  font-size: 1.7rem; font-weight: 700; color: #f5e6b3;
+  font-variant-numeric: tabular-nums; line-height: 1.4;
+}
+
+.ttt-status-note { margin: 14px 0 0; color: var(--ttt-muted); font-size: 0.9rem; min-height: 1.2em; }
+.ttt-toggle-row { display: flex; justify-content: flex-end; margin-top: 14px; }
+.ttt-toggle-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: none; color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; line-height: 1; background: var(--ttt-success);
+}
+.ttt-toggle-btn.ttt-is-running { background: var(--ttt-danger); }
+
+.ttt-sessions-wrap { margin-top: 26px; }
+.ttt-sessions-title { font-size: 1.05rem; margin: 0 0 12px; color: var(--ttt-muted); font-weight: 600; }
+.ttt-sessions { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.ttt-session {
+  background: var(--ttt-surface); border: 1px solid var(--ttt-border); border-radius: 12px;
+  padding: 12px 14px; font-size: 0.95rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.ttt-session-range { color: var(--ttt-muted); font-variant-numeric: tabular-nums; }
+.ttt-session-right { display: flex; align-items: center; gap: 8px; }
+.ttt-session-dur { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Admin */
+.ttt-reset-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: var(--ttt-surface); border: 1px solid var(--ttt-border); border-radius: 12px; padding: 12px 14px;
+}
+.ttt-reset-btn {
+  font-family: inherit; font-size: 0.8rem; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--ttt-danger); background: transparent; color: var(--ttt-danger);
+}
+.ttt-admin-list { display: grid; gap: 12px; }
+.ttt-admin-item {
+  width: 100%; background: var(--ttt-surface); border: 1px solid var(--ttt-border); border-radius: 14px;
+  padding: 14px 16px; color: var(--ttt-text); font-size: 1rem; font-weight: 600; text-align: left;
+  cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block;
+}
+.ttt-admin-item:active { transform: scale(0.99); }
+
+.ttt-storage-wrap {
+  position: fixed; left: 16px; bottom: 52px; z-index: 30;
+}
+.ttt-storage-menu { position: absolute; top: calc(100% + 8px); left: 0; display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.ttt-storage-btn, .ttt-mini-btn {
+  font-size: 0.65rem; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--ttt-border); background: var(--ttt-surface); color: var(--ttt-text);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+.ttt-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+.ttt-modal-box { background: var(--ttt-surface); border-radius: var(--ttt-radius); padding: 22px; width: 100%; max-width: 380px; box-shadow: var(--ttt-shadow); }
+.ttt-modal-box h3 { margin: 0 0 14px; font-size: 1.2rem; }
+.ttt-warn-text { margin: 0 0 20px; line-height: 1.7; font-size: 1rem; }
+.ttt-error { margin: -6px 0 14px; color: var(--ttt-danger); font-size: 0.9rem; }
+.ttt-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.ttt-input {
+  width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--ttt-border);
+  background: var(--ttt-bg); color: var(--ttt-text); font-size: 1rem; margin-bottom: 18px; outline: none;
+}
+.ttt-input:focus { border-color: var(--ttt-primary); }
+.ttt-btn { padding: 10px 18px; border-radius: 10px; border: none; font-size: 0.98rem; cursor: pointer; }
+.ttt-btn-ghost { background: transparent; color: var(--ttt-muted); border: 1px solid var(--ttt-border); }
+.ttt-btn-primary { background: var(--ttt-primary); color: #fff; }
+.ttt-btn-danger { background: var(--ttt-danger); color: #fff; }
+
+.ttt-toast {
+  position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+  background: var(--ttt-text); color: var(--ttt-bg); padding: 10px 18px; border-radius: 999px;
+  font-size: 0.92rem; z-index: 200; max-width: 90%; text-align: center;
+}
+@media (max-width: 380px) {
+  .ttt-elapsed { font-size: 1.35rem; }
+  .ttt-weekday { font-size: 1.6rem; }
+  .ttt-title { font-size: 1.35rem; }
+}
+</style>
+</head>
+<body>
+<div id="ttt-app" class="ttt-app">
+
+  <!-- HOME -->
+  <section id="ttt-view-home" class="ttt-view ttt-active">
+    <header class="ttt-header">
+      <h1 class="ttt-title">আমার কাজসমূহ</h1>
+      <button id="ttt-premium-btn" class="ttt-premium-btn">Md. Ariful Islam</button>
+    </header>
+    <div id="ttt-task-list" class="ttt-task-list"></div>
+    <div id="ttt-empty" class="ttt-empty" hidden>
+      <p>এখনো কোনো কাজ নেই।</p>
+      <p>নিচের <strong>+</strong> বাটনে চাপ দিয়ে নতুন কাজ যোগ করুন।</p>
+    </div>
+    <button id="ttt-add-btn" class="ttt-add-btn" aria-label="নতুন কাজ যোগ করুন">+</button>
+  </section>
+
+  <!-- DETAIL -->
+  <section id="ttt-view-detail" class="ttt-view">
+    <header class="ttt-header ttt-header-signed">
+      <button id="ttt-back-btn" class="ttt-icon-btn" aria-label="ফিরে যান">←</button>
+      <h2 id="ttt-detail-name" class="ttt-detail-name"></h2>
+      <span class="ttt-signature"><span class="ttt-signature-text">JoyAriF</span></span>
+    </header>
+    <div class="ttt-detail-card">
+      <div class="ttt-bar">
+        <div id="ttt-detail-weekday" class="ttt-weekday"></div>
+        <div id="ttt-detail-date" class="ttt-date"></div>
+      </div>
+      <div class="ttt-times">
+        <div class="ttt-time-line"><span class="ttt-time-label">শুরুর সময়:</span><span id="ttt-start-time" class="ttt-time-value"></span></div>
+        <div class="ttt-time-line"><span class="ttt-time-label">বর্তমান সময়:</span><span id="ttt-now-time" class="ttt-time-value"></span></div>
+      </div>
+      <div class="ttt-premium-card">
+        <div id="ttt-elapsed" class="ttt-elapsed"></div>
+      </div>
+      <p id="ttt-status-note" class="ttt-status-note"></p>
+      <div class="ttt-toggle-row">
+        <button id="ttt-toggle-btn" class="ttt-toggle-btn" aria-label="সময় গণনা শুরু করুন"><span id="ttt-toggle-glyph">▶</span></button>
+      </div>
+    </div>
+    <div class="ttt-sessions-wrap">
+      <h3 class="ttt-sessions-title">সেশনসমূহ</h3>
+      <ul id="ttt-sessions" class="ttt-sessions"></ul>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="ttt-view-admin" class="ttt-view">
+    <!-- admin: task list page -->
+    <div id="ttt-admin-list-page">
+      <header class="ttt-header">
+        <button id="ttt-admin-back" class="ttt-icon-btn" aria-label="ফিরে যান">←</button>
+        <h2 class="ttt-detail-name">এডমিন প্যানেল</h2>
+        <span class="ttt-header-spacer"></span>
+      </header>
+      <div id="ttt-admin-list" class="ttt-admin-list"></div>
+      <div id="ttt-admin-empty" class="ttt-empty" hidden><p>কোনো কাজ নেই।</p></div>
+    </div>
+
+    <!-- admin: one task's history page -->
+    <div id="ttt-admin-task-page" hidden>
+      <header class="ttt-header">
+        <button id="ttt-admin-task-back" class="ttt-icon-btn" aria-label="ফিরে যান">←</button>
+        <h2 id="ttt-admin-task-name" class="ttt-detail-name"></h2>
+        <button id="ttt-admin-task-del" class="ttt-mini-icon" aria-label="কাজ মুছুন">🗑</button>
+      </header>
+      <div class="ttt-reset-row">
+        <span>মোট সময়: <span id="ttt-admin-total" class="ttt-session-dur"></span></span>
+        <button id="ttt-admin-reset" class="ttt-reset-btn" type="button">টাইম রিসেট</button>
+      </div>
+      <div class="ttt-sessions-wrap">
+        <h3 class="ttt-sessions-title">সেশনসমূহ</h3>
+        <ul id="ttt-admin-sessions" class="ttt-sessions"></ul>
+      </div>
+    </div>
+
+    <!-- storage (bottom-left) -->
+    <div id="ttt-storage-wrap" class="ttt-storage-wrap">
+      <button id="ttt-storage-btn" class="ttt-storage-btn" aria-expanded="false">Storage</button>
+      <div id="ttt-storage-menu" class="ttt-storage-menu" hidden>
+        <button id="ttt-export-btn" class="ttt-mini-btn">Backup</button>
+        <label class="ttt-mini-btn">
+          Upload
+          <input id="ttt-import-input" type="file" accept="application/json,.json" hidden />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADD TASK -->
+  <div id="ttt-modal-add" class="ttt-modal" hidden>
+    <div class="ttt-modal-box" role="dialog" aria-modal="true">
+      <h3>নতুন কাজ</h3>
+      <input id="ttt-add-input" class="ttt-input" type="text" maxlength="60" placeholder="যেমন: পড়াশোনা" />
+      <div class="ttt-modal-actions">
+        <button id="ttt-add-cancel" class="ttt-btn ttt-btn-ghost">Cancel</button>
+        <button id="ttt-add-save" class="ttt-btn ttt-btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASSCODE -->
+  <div id="ttt-modal-pass" class="ttt-modal" hidden>
+    <div class="ttt-modal-box" role="dialog" aria-modal="true">
+      <h3>কোড লিখুন</h3>
+      <input id="ttt-pass-input" class="ttt-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="কোড" />
+      <p id="ttt-pass-error" class="ttt-error" hidden>ভুল কোড</p>
+      <div class="ttt-modal-actions">
+        <button id="ttt-pass-cancel" class="ttt-btn ttt-btn-ghost">Cancel</button>
+        <button id="ttt-pass-submit" class="ttt-btn ttt-btn-primary">Enter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- START CONFIRM -->
+  <div id="ttt-modal-start" class="ttt-modal" hidden>
+    <div class="ttt-modal-box" role="alertdialog" aria-modal="true">
+      <p class="ttt-warn-text">আপনি কি সময় গণনা শুরু করতে চান?</p>
+      <div class="ttt-modal-actions">
+        <button id="ttt-start-cancel" class="ttt-btn ttt-btn-ghost">Cancel</button>
+        <button id="ttt-start-confirm" class="ttt-btn ttt-btn-primary">Start</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STOP CONFIRM -->
+  <div id="ttt-modal-stop" class="ttt-modal" hidden>
+    <div class="ttt-modal-box" role="alertdialog" aria-modal="true">
+      <p class="ttt-warn-text">আপনি কি সময় গণনা বন্ধ করতে চান?</p>
+      <div class="ttt-modal-actions">
+        <button id="ttt-stop-cancel" class="ttt-btn ttt-btn-ghost">Cancel</button>
+        <button id="ttt-stop-confirm" class="ttt-btn ttt-btn-danger">Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRM (task or session) -->
+  <div id="ttt-modal-delete" class="ttt-modal" hidden>
+    <div class="ttt-modal-box" role="alertdialog" aria-modal="true">
+      <p id="ttt-delete-text" class="ttt-warn-text">নিশ্চিত?</p>
+      <div class="ttt-modal-actions">
+        <button id="ttt-delete-cancel" class="ttt-btn ttt-btn-ghost">Cancel</button>
+        <button id="ttt-delete-confirm" class="ttt-btn ttt-btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ttt-toast" class="ttt-toast" hidden></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const STORAGE_KEY = 'ttt_tasks_v1';
+  const ADMIN_CODE = '260304';
+  const BN_DIGITS = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+  const WEEKDAYS_BN = ['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
+  const MONTHS_BN = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  const VIEW_IDS = { home: 'ttt-view-home', detail: 'ttt-view-detail', admin: 'ttt-view-admin' };
+
+  const $ = (id) => document.getElementById(id);
+  let state = loadState();
+  let currentTaskId = null;
+  let adminTaskId = null;
+  let activeView = 'home';
+  let tickTimer = null;
+  let pendingDelete = null; // { kind: 'task' | 'session', id, idx }
+
+  function loadState() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (e) { showToast('ডেটা সংরক্ষণ করা যায়নি (storage সমস্যা)'); }
+  }
+
+  function toBn(str) { return String(str).replace(/[0-9]/g, (d) => BN_DIGITS[+d]); }
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function formatTime12(date) {
+    let h = date.getHours();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12; if (h === 0) h = 12;
+    return pad2(h) + ':' + pad2(date.getMinutes()) + ':' + pad2(date.getSeconds()) + ' ' + ampm;
+  }
+  function weekdayBn(date) { return WEEKDAYS_BN[date.getDay()]; }
+  function dateBn(date) { return toBn(date.getDate()) + ' ' + MONTHS_BN[date.getMonth()] + ' ' + toBn(date.getFullYear()); }
+  function formatDuration(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return toBn(pad2(h)) + ' Hr - ' + toBn(pad2(m)) + ' Min - ' + toBn(pad2(s)) + ' Sec';
+  }
+
+  function findTask(id) { return state.find((t) => t.id === id); }
+  function activeSession(task) { return task.sessions.find((s) => s.end == null) || null; }
+  function isRunning(task) { return !!activeSession(task); }
+  function totalMs(task, now) {
+    let sum = 0;
+    const from = task.resetAt || 0; // রিসেটের আগের সময় মোট হিসাবে ধরা হয় না
+    for (const s of task.sessions) sum += Math.max(0, (s.end == null ? now : s.end) - Math.max(s.start, from));
+    return sum;
+  }
+  function uid() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('ttt-toast');
+    el.textContent = msg; el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+
+  function showView(name) {
+    activeView = name;
+    document.querySelectorAll('.ttt-view').forEach((v) => v.classList.remove('ttt-active'));
+    $(VIEW_IDS[name]).classList.add('ttt-active');
+    if (name !== 'admin') {
+      $('ttt-storage-menu').hidden = true;
+      $('ttt-storage-btn').setAttribute('aria-expanded', 'false');
+    }
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- Home ----------
+  function renderHome() {
+    const list = $('ttt-task-list');
+    list.innerHTML = '';
+    $('ttt-empty').hidden = state.length > 0;
+    state.forEach((task) => {
+      const btn = document.createElement('button');
+      btn.className = 'ttt-card'; btn.type = 'button';
+      const main = document.createElement('span');
+      main.className = 'ttt-card-main' + (isRunning(task) ? ' ttt-card-running' : '');
+      const name = document.createElement('span');
+      name.className = 'ttt-card-name'; name.textContent = task.name;
+      main.appendChild(name);
+      const chev = document.createElement('span');
+      chev.className = 'ttt-card-chevron'; chev.textContent = '›';
+      btn.appendChild(main); btn.appendChild(chev);
+      btn.addEventListener('click', () => openDetail(task.id));
+      list.appendChild(btn);
+    });
+  }
+
+  // ---------- Detail ----------
+  function openDetail(id) {
+    currentTaskId = id;
+    showView('detail');
+    renderDetail();
+    startTick();
+  }
+
+  function renderDetail() {
+    const task = findTask(currentTaskId);
+    if (!task) { goHome(); return; }
+    $('ttt-detail-name').textContent = task.name;
+    const created = new Date(task.createdAt);
+    $('ttt-detail-weekday').textContent = weekdayBn(created);
+    $('ttt-detail-date').textContent = dateBn(created);
+    const from = task.resetAt || 0;
+    const first = task.sessions.find((s) => s.end == null || s.end > from);
+    let startTxt = '—';
+    if (first) startTxt = formatTime12(new Date(Math.max(first.start, from)));
+    else if (!from) startTxt = formatTime12(new Date(task.createdAt));
+    $('ttt-start-time').textContent = startTxt;
+    const running = isRunning(task);
+    const toggleBtn = $('ttt-toggle-btn');
+    toggleBtn.classList.toggle('ttt-is-running', running);
+    toggleBtn.setAttribute('aria-label', running ? 'সময় গণনা বন্ধ করুন' : 'সময় গণনা শুরু করুন');
+    $('ttt-toggle-glyph').textContent = running ? '■' : '▶';
+    $('ttt-status-note').textContent = running ? '' : 'সময় গণনা বন্ধ আছে';
+    renderSessions(task);
+    updateLive();
+  }
+
+  function updateLive() {
+    const task = findTask(currentTaskId);
+    if (!task) return;
+    const now = Date.now();
+    $('ttt-now-time').textContent = formatTime12(new Date(now));
+    $('ttt-elapsed').textContent = formatDuration(totalMs(task, now));
+  }
+
+  function renderSessions(task) {
+    const ul = $('ttt-sessions');
+    ul.innerHTML = '';
+    if (!task.sessions.length) {
+      const li = document.createElement('li');
+      li.className = 'ttt-session'; li.textContent = 'এখনো কোনো সেশন নেই।';
+      ul.appendChild(li); return;
+    }
+    task.sessions.forEach((s, idx) => {
+      const li = document.createElement('li');
+      li.className = 'ttt-session';
+      const range = document.createElement('span');
+      range.className = 'ttt-session-range';
+      const endTxt = s.end == null ? 'চলছে' : formatTime12(new Date(s.end));
+      range.textContent = toBn(idx + 1) + '. ' + formatTime12(new Date(s.start)) + ' → ' + endTxt;
+      const dur = document.createElement('span');
+      dur.className = 'ttt-session-dur';
+      dur.textContent = formatDuration((s.end == null ? Date.now() : s.end) - s.start);
+      li.appendChild(range); li.appendChild(dur);
+      ul.appendChild(li);
+    });
+  }
+
+  function startTick() { stopTick(); tickTimer = setInterval(updateLive, 1000); }
+  function stopTick() { if (tickTimer) { clearInterval(tickTimer); tickTimer = null; } }
+
+  function goHome() {
+    stopTick();
+    currentTaskId = null;
+    renderHome();
+    showView('home');
+  }
+
+  // ---------- Start / Stop ----------
+  function startTask() {
+    const task = findTask(currentTaskId);
+    if (!task || isRunning(task)) return;
+    task.sessions.push({ start: Date.now(), end: null });
+    saveState(); renderDetail();
+    showToast('সময় গণনা শুরু হলো');
+  }
+  function stopTask() {
+    const task = findTask(currentTaskId);
+    if (!task) return;
+    const s = activeSession(task);
+    if (!s) return;
+    s.end = Date.now();
+    saveState(); renderDetail();
+    showToast('সময় সংরক্ষিত হলো');
+  }
+  function askStart() { $('ttt-modal-start').hidden = false; }
+  function closeStart() { $('ttt-modal-start').hidden = true; }
+  function askStop() { $('ttt-modal-stop').hidden = false; }
+  function closeStop() { $('ttt-modal-stop').hidden = true; }
+  function onToggle() {
+    const task = findTask(currentTaskId);
+    if (!task) return;
+    if (isRunning(task)) askStop(); else askStart();
+  }
+
+  // ---------- Add task ----------
+  function openAddModal() {
+    $('ttt-add-input').value = '';
+    $('ttt-modal-add').hidden = false;
+    setTimeout(() => $('ttt-add-input').focus(), 50);
+  }
+  function closeAddModal() { $('ttt-modal-add').hidden = true; }
+  function saveNewTask() {
+    const name = $('ttt-add-input').value.trim();
+    if (!name) { showToast('কাজের নাম লিখুন'); return; }
+    state.unshift({ id: uid(), name, createdAt: Date.now(), sessions: [] });
+    saveState(); closeAddModal(); renderHome();
+    showToast('নতুন কাজ যোগ হলো');
+  }
+
+  // ---------- Passcode ----------
+  function openPass() {
+    $('ttt-pass-input').value = '';
+    $('ttt-pass-error').hidden = true;
+    $('ttt-modal-pass').hidden = false;
+    setTimeout(() => $('ttt-pass-input').focus(), 50);
+  }
+  function closePass() { $('ttt-modal-pass').hidden = true; }
+  function submitPass() {
+    const v = $('ttt-pass-input').value.trim();
+    if (v === ADMIN_CODE) {
+      closePass();
+      showView('admin');
+      showAdminList();
+    } else {
+      $('ttt-pass-error').hidden = false;
+      $('ttt-pass-input').value = '';
+      $('ttt-pass-input').focus();
+    }
+  }
+
+  // ---------- Admin: task list ----------
+  function showAdminList() {
+    adminTaskId = null;
+    $('ttt-admin-list-page').hidden = false;
+    $('ttt-admin-task-page').hidden = true;
+    $('ttt-storage-wrap').hidden = false;
+    renderAdmin();
+  }
+
+  function renderAdmin() {
+    const list = $('ttt-admin-list');
+    list.innerHTML = '';
+    $('ttt-admin-empty').hidden = state.length > 0;
+    state.forEach((task) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ttt-admin-item';
+      btn.textContent = task.name;
+      btn.addEventListener('click', () => openAdminTask(task.id));
+      list.appendChild(btn);
+    });
+  }
+
+  // ---------- Admin: one task's history ----------
+  function openAdminTask(id) {
+    adminTaskId = id;
+    $('ttt-admin-list-page').hidden = true;
+    $('ttt-admin-task-page').hidden = false;
+    $('ttt-storage-wrap').hidden = true;
+    $('ttt-storage-menu').hidden = true;
+    renderAdminTask();
+  }
+
+  function renderAdminTask() {
+    const task = findTask(adminTaskId);
+    if (!task) { showAdminList(); return; }
+    $('ttt-admin-task-name').textContent = task.name;
+    $('ttt-admin-total').textContent = formatDuration(totalMs(task, Date.now()));
+    const ul = $('ttt-admin-sessions');
+    ul.innerHTML = '';
+    if (!task.sessions.length) {
+      const li = document.createElement('li');
+      li.className = 'ttt-session'; li.textContent = 'এখনো কোনো সেশন নেই।';
+      ul.appendChild(li); return;
+    }
+    task.sessions.forEach((s, idx) => {
+      const li = document.createElement('li');
+      li.className = 'ttt-session';
+      const range = document.createElement('span');
+      range.className = 'ttt-session-range';
+      const endTxt = s.end == null ? 'চলছে' : formatTime12(new Date(s.end));
+      range.textContent = toBn(idx + 1) + '. ' + formatTime12(new Date(s.start)) + ' → ' + endTxt;
+      const right = document.createElement('span');
+      right.className = 'ttt-session-right';
+      const dur = document.createElement('span');
+      dur.className = 'ttt-session-dur';
+      dur.textContent = formatDuration((s.end == null ? Date.now() : s.end) - s.start);
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'ttt-mini-icon';
+      del.setAttribute('aria-label', 'সেশন মুছুন');
+      del.textContent = '🗑';
+      del.addEventListener('click', () => askDelete('session', task.id, idx));
+      right.appendChild(dur); right.appendChild(del);
+      li.appendChild(range); li.appendChild(right);
+      ul.appendChild(li);
+    });
+  }
+
+  // ---------- Delete (task or session) ----------
+  function askDelete(kind, id, idx) {
+    pendingDelete = { kind, id, idx };
+    $('ttt-delete-text').textContent = kind === 'task'
+      ? 'এই কাজ ও এর সব সেশন মুছে যাবে। আপনি কি নিশ্চিত?'
+      : kind === 'reset'
+        ? 'এই কাজের মোট সময় শূন্য হবে, হিস্টরী থাকবে। আপনি কি নিশ্চিত?'
+        : 'এই সেশনটি মুছে যাবে। আপনি কি নিশ্চিত?';
+    $('ttt-delete-confirm').textContent = kind === 'reset' ? 'Reset' : 'Delete';
+    $('ttt-modal-delete').hidden = false;
+  }
+  function closeDelete() {
+    $('ttt-modal-delete').hidden = true;
+    pendingDelete = null;
+  }
+  function confirmDelete() {
+    if (!pendingDelete) return;
+    const { kind, id, idx } = pendingDelete;
+    if (kind === 'task') {
+      state = state.filter((t) => t.id !== id);
+      if (currentTaskId === id) currentTaskId = null;
+      saveState();
+      closeDelete();
+      renderHome();
+      showAdminList();
+      showToast('কাজ মুছে ফেলা হয়েছে');
+    } else if (kind === 'reset') {
+      const task = findTask(id);
+      if (task) task.resetAt = Date.now();
+      saveState();
+      closeDelete();
+      renderAdminTask();
+      showToast('টাইম রিসেট হয়েছে');
+    } else {
+      const task = findTask(id);
+      if (task) task.sessions.splice(idx, 1);
+      saveState();
+      closeDelete();
+      renderAdminTask();
+      showToast('সেশন মুছে ফেলা হয়েছে');
+    }
+  }
+
+  // ---------- Backup (direct download, no message) ----------
+  function exportJSON() {
+    const payload = { app: 'task-time-tracker', version: 1, exportedAt: new Date().toISOString(), tasks: state };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const d = new Date();
+    a.href = url;
+    a.download = 'task-tracker-backup-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function isValidTask(t) {
+    return t && typeof t.id === 'string' && typeof t.name === 'string' && typeof t.createdAt === 'number' &&
+      Array.isArray(t.sessions) &&
+      t.sessions.every((s) => typeof s.start === 'number' && (s.end === null || typeof s.end === 'number'));
+  }
+  function importJSON(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        const tasks = Array.isArray(data) ? data : data.tasks;
+        if (!Array.isArray(tasks) || !tasks.every(isValidTask)) { showToast('ফাইলটি সঠিক Backup নয়'); return; }
+        if (!confirm('বর্তমান ডেটা প্রতিস্থাপন করে এই Backup লোড করবেন?')) return;
+        state = tasks; saveState();
+        showAdminList();
+        showToast('Backup সফলভাবে লোড হয়েছে');
+      } catch (e) { showToast('ফাইল পড়তে সমস্যা হয়েছে'); }
+    };
+    reader.readAsText(file);
+  }
+
+  // ---------- Wire events ----------
+  function bind() {
+    $('ttt-add-btn').addEventListener('click', openAddModal);
+    $('ttt-add-cancel').addEventListener('click', closeAddModal);
+    $('ttt-add-save').addEventListener('click', saveNewTask);
+    $('ttt-add-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveNewTask(); });
+
+    $('ttt-back-btn').addEventListener('click', goHome);
+    $('ttt-toggle-btn').addEventListener('click', onToggle);
+    $('ttt-start-cancel').addEventListener('click', closeStart);
+    $('ttt-start-confirm').addEventListener('click', () => { closeStart(); startTask(); });
+    $('ttt-stop-cancel').addEventListener('click', closeStop);
+    $('ttt-stop-confirm').addEventListener('click', () => { closeStop(); stopTask(); });
+
+    $('ttt-premium-btn').addEventListener('click', openPass);
+    $('ttt-pass-cancel').addEventListener('click', closePass);
+    $('ttt-pass-submit').addEventListener('click', submitPass);
+    $('ttt-pass-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitPass(); });
+
+    $('ttt-admin-back').addEventListener('click', goHome);
+    $('ttt-admin-task-back').addEventListener('click', showAdminList);
+    $('ttt-admin-task-del').addEventListener('click', () => { if (adminTaskId) askDelete('task', adminTaskId); });
+
+    $('ttt-admin-reset').addEventListener('click', () => { if (adminTaskId) askDelete('reset', adminTaskId); });
+
+    $('ttt-storage-btn').addEventListener('click', () => {
+      const menu = $('ttt-storage-menu');
+      menu.hidden = !menu.hidden;
+      $('ttt-storage-btn').setAttribute('aria-expanded', String(!menu.hidden));
+    });
+    $('ttt-export-btn').addEventListener('click', exportJSON);
+    $('ttt-import-input').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importJSON(f);
+      e.target.value = '';
+    });
+
+    $('ttt-delete-cancel').addEventListener('click', closeDelete);
+    $('ttt-delete-confirm').addEventListener('click', confirmDelete);
+
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && currentTaskId) updateLive(); });
+  }
+
+  function init() { bind(); renderHome(); showView('home'); }
+  init();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
