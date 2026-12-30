@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+app/src/main/assets/
+app/src/main/res/drawable-nodpi/
+app/src/main/res/mipmap-xxxhdpi/
+*.jks
+*.p12
+*.apk
